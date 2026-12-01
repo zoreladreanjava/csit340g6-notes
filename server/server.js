@@ -20,7 +20,11 @@ app.get('/notes', async (req, res) => {
 })
 
 app.post('/notes', async (req, res) => {
-  const { title, body } = req.body
+  const title = (req.body.title || '').trim()
+  const body = (req.body.body || '').trim()
+  if (title === '' || body === '') {
+    return res.status(400).json({ error: 'Title and body are required' })
+  }
   const { data, error } = await supabase
     .from('notes')
     .insert({ title, body })
@@ -31,6 +35,7 @@ app.post('/notes', async (req, res) => {
   }
   res.status(201).json(data)
 })
+
 
 app.delete('/notes/:id', async (req, res) => {
   const { error } = await supabase
