@@ -14,7 +14,7 @@ function Notes() {
   const [search, setSearch] = useState("");
   const titleRef = useRef(null);
 
-    useEffect(() => {
+  useEffect(() => {
     let ignore = false;
 
     async function loadNotes() {
@@ -37,7 +37,6 @@ function Notes() {
     };
   }, []);
 
-
   useEffect(() => {
     const id = setTimeout(() => {
       localStorage.setItem("draft", JSON.stringify(form));
@@ -49,15 +48,28 @@ function Notes() {
     const { name, value } = e.target;
     setForm({ ...form, [name]: value });
   }
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const title = form.title.trim();
     const body = form.body.trim();
     if (title === "" || body === "") return;
-    const newNote = { id: crypto.randomUUID(), title, body };
-    setNotes([...notes, newNote]);
-    setForm({ title: "", body: "" });
-    titleRef.current.focus();
+
+    try {
+      const res = await fetch(API_URL + "/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, body }),
+      });
+      if (!res.ok) {
+        throw new Error("The server answered " + res.status);
+      }
+      const newNote = await res.json();
+      setNotes([...notes, newNote]);
+      setForm({ title: "", body: "" });
+      titleRef.current.focus();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   const handleDelete = useCallback(
@@ -140,7 +152,6 @@ function Notes() {
         {!loading && !error && visibleNotes.length === 0 && (
           <p className="text-lg text-[#949494]">No notes found</p>
         )}
-
       </section>
     </div>
   );
